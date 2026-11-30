@@ -275,7 +275,9 @@
   function handleSyncError(err) {
     var code = (err && err.code) || '';
     var msg = (err && err.message) || '';
-    if (code === 'permission-denied') {
+    if (code === 'conflict') {
+      setStatus('error', 'Shared records changed. Local changes remain on this device; reconcile before retrying.');
+    } else if (code === 'permission-denied') {
       setStatus('blocked', 'Firestore rules are blocking reads/writes. In Firebase console: Firestore Database > Rules, allow read/write, Publish.');
     } else if (code === 'failed-precondition' || code === 'not-found' ||
         /database .* does not exist/i.test(msg) || /not found/i.test(msg)) {
@@ -292,25 +294,27 @@
     if (!ready) { pendingPush = true; return Promise.resolve(false); }
     var local = collectSnapshot();
     setStatus('syncing');
-    return docRef.get().then(function (doc) {
-      var remote = null;
-      if (doc.exists) {
-        var d = doc.data();
-        if (d) {
-          lastRemote = d;
-          if (d.data) remote = d.data;
+    return db.runTransaction(function (tx) {
+      return tx.get(docRef).then(function (doc) {
+        var d = doc.exists ? doc.data() : null;
+        var remote = d && d.data;
+        // Reject stale writes rather than overwrite newer order records.
+        if (d && d.updatedAt && d.updatedAt > meta.lastSyncAt && d.updatedBy !== deviceId) {
+          var err = new Error('Shared records changed; refresh before saving.');
+          err.code = 'conflict';
+          throw err;
         }
-      }
-      /* Merge with the shared store first — never blind-overwrite it. */
-      var snap = { v: 1, updatedAt: Date.now(), updatedBy: deviceId,
-        data: mergeData(local.data, remote) };
-      return docRef.set(snap).then(function () {
-        meta.updatedAt = snap.updatedAt;
-        meta.lastSyncAt = snap.updatedAt;
-        saveMeta();
-        setStatus('synced');
-        return true;
+        var snap = { v: 1, updatedAt: Date.now(), updatedBy: deviceId,
+          data: mergeData(local.data, remote) };
+        tx.set(docRef, snap, {merge:true});
+        return snap;
       });
+    }).then(function (snap) {
+      meta.updatedAt = snap.updatedAt;
+      meta.lastSyncAt = snap.updatedAt;
+      saveMeta();
+      setStatus('synced');
+      return true;
     }).catch(function (err) {
       handleSyncError(err);
       return false;
