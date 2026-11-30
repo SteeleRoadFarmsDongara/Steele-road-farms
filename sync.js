@@ -396,10 +396,11 @@
       db = firebase.firestore();
       docRef = db.doc(DOC_PATH);
       /* Best effort: anonymous sign-in so locked-down rules can allow authed users. */
-      try {
-        if (firebase.auth) firebase.auth().signInAnonymously().catch(function () {});
-      } catch (e) {}
-      firstSync();
+      if (firebase.auth) {
+        firebase.auth().signInAnonymously().then(firstSync).catch(handleSyncError);
+      } else {
+        firstSync();
+      }
       /* If Firestore never answers (no database yet, or no connection),
          don't leave the badge stuck on "starting\u2026". Settle it. */
       setTimeout(function () {
