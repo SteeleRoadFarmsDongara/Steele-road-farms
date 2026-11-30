@@ -44,7 +44,6 @@
     jokes: 'srf_jokes_v1',
     market: 'srf_market_v1',
     hubUsers: 'srf_hub_users_v1',
-    cart: 'srf_cart_v1',
     reviews: 'srf_reviews_v1'
   };
   var META_KEY = 'srf_sync_meta_v1';
@@ -54,11 +53,11 @@
   var SAVE_FNS = ['save', 'saveInv', 'saveGift', 'saveArchives', 'saveMessages',
     'saveKids', 'saveCsa', 'saveCustomers', 'saveReferrals', 'saveFeatured',
     'saveWaitlist', 'saveCutoff', 'saveWeekStart', 'saveNotified', 'saveNextDay',
-    'saveJokes', 'saveMarketPrices', 'savePartnerPass', 'saveCart', 'saveReviews'];
+    'saveJokes', 'saveMarketPrices', 'savePartnerPass', 'saveReviews'];
   var LOAD_FNS = ['load', 'loadInv', 'loadGift', 'loadArchives', 'loadMessages',
     'loadKids', 'loadCsa', 'loadCustomers', 'loadReferrals', 'loadFeatured',
     'loadWaitlist', 'loadCutoff', 'loadWeekStart', 'loadNotified', 'loadNextDay',
-    'loadJokes', 'loadMarketPrices', 'loadCart', 'loadReviews'];
+    'loadJokes', 'loadMarketPrices', 'loadReviews'];
   var RENDER_FNS = ['renderHub', 'renderWaitList', 'renderNextDay', 'renderOldOrders',
     'renderRoundInfo', 'renderNotifyList', 'renderArchives', 'renderHubMessages',
     'renderHubKids', 'renderHubCsa', 'renderHubLoyalty', 'renderHubCustomers',
