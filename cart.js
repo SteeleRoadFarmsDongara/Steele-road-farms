@@ -19,6 +19,7 @@ if (typeof nextOrderId !== 'function') { var nextOrderId = function(){let n=0;co
    No other code change is needed when the links go in.
    ===================================================================== */
 var STRIPE_PAYMENT_LINKS = {
+  custom: 'https://buy.stripe.com/5kQ28jbwf0Aj4sCgDraIM00',
   small: '',
   standard: '',
   large: '',
@@ -213,6 +214,10 @@ function cartTotals() {
 /* Stripe — one config slot (top of this file). Card option is only
    usable when a Payment Link exists for what is in the cart. */
 function stripeLinkForCart() {
+  if (!cart.length) return '';
+  var total = cartTotals().total;
+  if (!isFinite(total) || total < 5 || total > 2000) return '';
+  if (STRIPE_PAYMENT_LINKS.custom) return STRIPE_PAYMENT_LINKS.custom;
   for (var i = 0; i < cart.length; i++) {
     if (cart[i].kind === 'box') {
       var l = STRIPE_PAYMENT_LINKS[cart[i].key];
@@ -222,12 +227,13 @@ function stripeLinkForCart() {
   return STRIPE_PAYMENT_LINKS.extras || '';
 }
 function stripeReady() {
-  return !!(STRIPE_PAYMENT_LINKS.small || STRIPE_PAYMENT_LINKS.standard ||
-    STRIPE_PAYMENT_LINKS.large || STRIPE_PAYMENT_LINKS.extras);
+  return !!(STRIPE_PAYMENT_LINKS.custom || STRIPE_PAYMENT_LINKS.small ||
+    STRIPE_PAYMENT_LINKS.standard || STRIPE_PAYMENT_LINKS.large || STRIPE_PAYMENT_LINKS.extras);
 }
 function stripeUI() {
   var sel = document.getElementById('payMethod');
   var note = document.getElementById('stripeNote');
+  var total = cart.length ? cartTotals().total : 0;
   var link = stripeLinkForCart();
   if (sel) {
     var opt = sel.querySelector ? sel.querySelector('option[value="card"]') : null;
@@ -238,10 +244,12 @@ function stripeUI() {
   }
   if (note) {
     note.innerHTML = link
-      ? '💳 Pay by card on Stripe\u2019s secure page — you\u2019ll be sent there after you place your order.'
-      : (stripeReady()
-        ? '💳 Card payment is set up for some items — add a box it covers and the card option will switch on.'
-        : '💳 Card payment coming soon — pay by PayID, bank transfer or cash for now.');
+      ? '💳 Stripe will ask you to enter the exact cart total: <b>' + money(total) + '</b>. Stripe automatic tax is off. Farmer Kev confirms payment in the Hub.'
+      : (cart.length && (total < 5 || total > 2000)
+        ? '💳 Stripe card payments support totals from $5 to $2,000 per order. Choose PayID, bank transfer or cash for this total.'
+        : (stripeReady()
+          ? '💳 Add items totalling $5–$2,000 to pay by card on Stripe.'
+          : '💳 Card payment coming soon — pay by PayID, bank transfer or cash for now.'));
   }
 }
 
@@ -354,7 +362,7 @@ function placeCartOrder() {
   var payEl = document.getElementById('payMethod');
   var pay = payEl ? payEl.value : 'payid';
   if (pay === 'card' && !stripeLinkForCart()) {
-    alert('Card payment isn\'t ready yet — pick PayID, bank transfer or cash for now.');
+    alert('Stripe card payments support totals from $5 to $2,000 per order. Choose PayID, bank transfer or cash for this total.');
     return;
   }
   if (typeof refApplied !== 'undefined' && refApplied && !isFirstBoxOrder(name)) {
@@ -490,7 +498,12 @@ function placeCartOrder() {
   var stripeBtn = '';
   if (pay === 'card') {
     var sLink = stripeLinkForCart();
-    if (sLink) stripeBtn = '<p><a href="' + sLink + '" target="_blank" rel="noopener"><button class="big" type="button">💳 Pay by card on Stripe</button></a></p><p class="small">Stripe will charge the price on the payment page for your box size. Your order is saved as unpaid until Kev sees the payment land — then he marks it paid in the Hub.</p>';
+    if (sLink) {
+      var stripeRef = allOrders.map(function (o) { return o.id; }).join(',');
+      var stripeSep = sLink.indexOf('?') >= 0 ? '&' : '?';
+      var stripeUrl = sLink + stripeSep + 'client_reference_id=' + encodeURIComponent(stripeRef);
+      stripeBtn = '<p><a href="' + stripeUrl + '" target="_blank" rel="noopener"><button class="big" type="button">💳 Pay by card on Stripe</button></a></p><p class="small">Enter the exact grand total shown above (' + money(grandTotal) + ') on Stripe. Stripe automatic tax is off. Your order stays unpaid in the Hub until Farmer Kev confirms the payment.</p>';
+    }
   }
   var msgLines = allOrders.map(function (o) {
     var isWl = waitlisted.some(function (w) { return w.o.id === o.id; });
