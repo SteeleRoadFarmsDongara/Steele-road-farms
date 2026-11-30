@@ -8,15 +8,11 @@ if (typeof nextOrderId !== 'function') { var nextOrderId = function(){let n=0;co
 'use strict';
 
 /* =====================================================================
-   STRIPE PAYMENT LINKS — KEV: PASTE YOUR STRIPE PAYMENT LINKS HERE.
-   Stripe is NOT connected yet. Once Kev connects his Stripe account,
-   create one Payment Link per box size in the Stripe dashboard and
-   paste each link below (in the quotes). 'extras' is for orders with
-   no box in them (pick-your-own / gift cards only).
-   Until a slot has a real link, the "Pay by card" option stays switched
-   off and customers see "Card payment coming soon" — PayID, bank
-   transfer, PayPal and cash keep working exactly as before.
-   No other code change is needed when the links go in.
+   STRIPE PAYMENT LINKS
+   The custom-total Payment Link is active. Customers enter the exact
+   cart total on Stripe's hosted page. Automatic tax is disabled.
+   Keep the optional per-size slots blank unless separate links are
+   configured in Stripe. Orders remain unpaid until Farmer Kev confirms.
    ===================================================================== */
 var STRIPE_PAYMENT_LINKS = {
   custom: 'https://buy.stripe.com/5kQ28jbwf0Aj4sCgDraIM00',
