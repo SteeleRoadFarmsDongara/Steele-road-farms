@@ -293,25 +293,34 @@
     if (!ready) { pendingPush = true; return Promise.resolve(false); }
     var local = collectSnapshot();
     setStatus('syncing');
-    return docRef.get().then(function (doc) {
-      var remote = null;
-      if (doc.exists) {
-        var d = doc.data();
-        if (d) {
-          lastRemote = d;
-          if (d.data) remote = d.data;
+    return db.runTransaction(function (tx) {
+      return tx.get(docRef).then(function (doc) {
+        var remote = doc.exists && doc.data() ? doc.data().data : null;
+        var merged = mergeData(local.data, remote);
+        // Preserve remote orders not present in the last observed snapshot.
+        if (remote && lastRemote && lastRemote.data) {
+          var known = parseArr(lastRemote.data.orders);
+          var knownIds = new Set(known.map(function(o){return o.id;}));
+          var localOrders = parseArr(merged.orders);
+          var present = new Set(localOrders.map(function(o){return o.id;}));
+          parseArr(remote.orders).forEach(function(o){
+            if (o && o.id && !knownIds.has(o.id) && !present.has(o.id)) {
+              localOrders.push(o); present.add(o.id);
+            }
+          });
+          merged.orders = JSON.stringify(localOrders);
         }
-      }
-      /* Merge with the shared store first — never blind-overwrite it. */
-      var snap = { v: 1, updatedAt: Date.now(), updatedBy: deviceId,
-        data: mergeData(local.data, remote) };
-      return docRef.set(snap).then(function () {
-        meta.updatedAt = snap.updatedAt;
-        meta.lastSyncAt = snap.updatedAt;
-        saveMeta();
-        setStatus('synced');
-        return true;
+        var snap = {v:1, updatedAt:Date.now(), updatedBy:deviceId, data:merged};
+        tx.set(docRef, snap);
+        return snap;
       });
+    }).then(function(snap) {
+      lastRemote = snap;
+      meta.updatedAt = snap.updatedAt;
+      meta.lastSyncAt = snap.updatedAt;
+      saveMeta();
+      setStatus('synced');
+      return true;
     }).catch(function (err) {
       handleSyncError(err);
       return false;
@@ -396,10 +405,11 @@
       db = firebase.firestore();
       docRef = db.doc(DOC_PATH);
       /* Best effort: anonymous sign-in so locked-down rules can allow authed users. */
-      try {
-        if (firebase.auth) firebase.auth().signInAnonymously().catch(function () {});
-      } catch (e) {}
-      firstSync();
+      if (firebase.auth) {
+        firebase.auth().signInAnonymously().then(firstSync).catch(handleSyncError);
+      } else {
+        firstSync();
+      }
       /* If Firestore never answers (no database yet, or no connection),
          don't leave the badge stuck on "starting\u2026". Settle it. */
       setTimeout(function () {

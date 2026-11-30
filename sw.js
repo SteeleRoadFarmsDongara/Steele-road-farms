@@ -1,11 +1,11 @@
 /* Steele Road Farms — offline cache. v16 — registration at checkout only */
-const CACHE = 'srf-v18';
+const CACHE = 'srf-v19';
 const FILES = ['./', 'index.html', 'shop.html', 'loyalty.html', 'kids.html', 'hub.html', 'sync.js', 'cart.js', 'manifest.webmanifest', 'manifest-hub.json', 'icon.svg', 'hub-icon.svg', 'qrcode.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('srf-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
         }
         return res;
       }).catch(() => cached);
-      return cached || net;
+      return net.then(response => response || cached || Response.error());
     })
   );
 });
