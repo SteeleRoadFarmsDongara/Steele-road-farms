@@ -111,7 +111,7 @@
         off: 'Sync off \u2014 local only',
         nodatabase: 'Sync off \u2014 no database yet',
         blocked: 'Sync blocked \u2014 check Firestore rules',
-        error: 'Sync error \u2014 local only'
+        error: 'NOT SYNCED — check before accepting orders'
       }[state] || state;
       el.textContent = 'SRF sync: ' + label;
       el.style.background = state === 'synced' ? '#1d4d1d' : (state === 'syncing' ? '#4d3d00' : '#4d1d1d');
@@ -278,7 +278,7 @@
     if (code === 'conflict') {
       setStatus('error', 'Shared records changed. Local changes remain on this device; reconcile before retrying.');
     } else if (code === 'permission-denied') {
-      setStatus('blocked', 'Firestore rules are blocking reads/writes. In Firebase console: Firestore Database > Rules, allow read/write, Publish.');
+      setStatus('blocked', 'Firestore permissions rejected this operation. Contact the administrator; do not enable public database access.');
     } else if (code === 'failed-precondition' || code === 'not-found' ||
         /database .* does not exist/i.test(msg) || /not found/i.test(msg)) {
       setStatus('nodatabase', 'No Firestore database yet. In Firebase console: Build > Firestore Database > Create database (production mode, Sydney).');
