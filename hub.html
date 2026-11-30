@@ -294,7 +294,7 @@ function renderMyWaitList(){const el=document.getElementById('myWaitList');if(!e
 function loadWaitlist(){try{const s=localStorage.getItem('srf_waitlist_v1');if(s)waitlist=JSON.parse(s);}catch(e){waitlist=[];}}
 function saveWaitlist(){try{localStorage.setItem('srf_waitlist_v1',JSON.stringify(waitlist));}catch(e){}}
 function nextCustomerCode(){let n=1000;customers.forEach(c=>{const m=/^SRF-CARD-(\d+)$/.exec(c.code||'');if(m)n=Math.max(n,parseInt(m[1],10));});return 'SRF-CARD-'+(n+1);}
-function nextOrderId(){let n=0;const scan=function(l){(l||[]).forEach(function(o){const m=/^SRF-(\d+)$/.exec(o.id||'');if(m)n=Math.max(n,parseInt(m[1],10));});};scan(orders);scan(waitlist);(archives||[]).forEach(function(a){scan(a.orders);});return 'SRF-'+String(n+1).padStart(3,'0');}
+function nextOrderId(){return 'SRF-'+crypto.randomUUID().toUpperCase();}
 function ensureCustomerCodes(){let changed=false;customers.forEach(c=>{if(!c.code){c.code=nextCustomerCode();changed=true;}});if(changed)saveCustomers();}
 function customerCodeFor(name){const k=(name||'').trim().toLowerCase();let c=customers.find(x=>(x.name||'').toLowerCase()===k);if(!c){c={name:(name||'').trim(),phone:'',addr:'',pref:'',date:'',code:nextCustomerCode()};customers.push(c);saveCustomers();}if(!c.code){c.code=nextCustomerCode();saveCustomers();}return c.code;}
 /* ---- Refer a friend: new customer gets 50% off their first box, referrer gets a FREE box the same size ---- */
