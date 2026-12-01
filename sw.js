@@ -1,6 +1,6 @@
-/* Steele Road Farms — offline cache. v21 — refresh published assets while keeping offline fallback */
-const CACHE = 'srf-v21';
-const FILES = ['./', 'index.html', 'shop.html', 'loyalty.html', 'kids.html', 'hub.html', 'sync.js', 'cart.js', 'manifest.webmanifest', 'manifest-hub.json', 'icon.svg', 'hub-icon.svg', 'qrcode.min.js'];
+/* Steele Road Farms — route installed apps to the shared D1 app. v22 */
+const CACHE = 'srf-v22';
+const FILES = ['./', 'index.html', 'shop.html', 'loyalty.html', 'kids.html', 'hub.html', 'manifest.webmanifest', 'manifest-hub.json', 'icon.svg', 'hub-icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
