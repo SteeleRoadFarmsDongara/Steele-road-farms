@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateOrder,assertOwner,assertCustomerOwns} from './order-core.mjs';
+const base={idempotencyKey:'checkout_123456789',fulfillment:'delivery',items:[{sku:'small',quantity:2}]};
+test('delivery total is server calculated',()=>assert.equal(validateOrder({...base,totalCents:1}).totalCents,6500));
+test('pickup has no delivery fee',()=>assert.equal(validateOrder({...base,fulfillment:'pickup'}).totalCents,6000));
+test('reject unknown products',()=>assert.throws(()=>validateOrder({...base,items:[{sku:'fake',quantity:1}]})));
+test('reject invalid quantities',()=>assert.throws(()=>validateOrder({...base,items:[{sku:'small',quantity:-1}]})));
+test('reject checkout without idempotency key',()=>assert.throws(()=>validateOrder({...base,idempotencyKey:''})));
+test('reject too many boxes',()=>assert.throws(()=>validateOrder({...base,items:[{sku:'small',quantity:16}]})));
+test('owner access requires authenticated owner',()=>{assert.equal(assertOwner({authenticated:true,role:'owner'}),true);assert.throws(()=>assertOwner({authenticated:true,role:'customer'}));});
+test('customer cannot access another customer',()=>{assert.equal(assertCustomerOwns({authenticated:true,role:'customer',customerId:'a'},'a'),true);assert.throws(()=>assertCustomerOwns({authenticated:true,role:'customer',customerId:'a'},'b'));});
