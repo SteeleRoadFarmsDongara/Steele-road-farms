@@ -1,0 +1,17 @@
+name: V2 verification
+on:
+  push:
+    branches: [rebuild-v2-staging]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run all v2 tests
+        run: node --test v2/*.test.mjs
