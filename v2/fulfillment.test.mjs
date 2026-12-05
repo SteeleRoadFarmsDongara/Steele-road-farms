@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validateFulfillmentDate,validateCheckoutWindow} from './fulfillment.mjs';
+const base={anchorMonday:'2026-12-07'};
+test('Monday delivery accepted',()=>assert.equal(validateFulfillmentDate({...base,deliveryDate:'2026-12-07',fulfillment:'delivery'}).valid,true));
+test('Tuesday pickup accepted',()=>assert.equal(validateFulfillmentDate({...base,deliveryDate:'2026-12-08',fulfillment:'pickup'}).valid,true));
+test('wrong weekday rejected',()=>assert.throws(()=>validateFulfillmentDate({...base,deliveryDate:'2026-12-08',fulfillment:'delivery'})));
+test('off fortnight rejected',()=>assert.throws(()=>validateFulfillmentDate({...base,deliveryDate:'2026-12-14',fulfillment:'delivery'})));
+test('invalid date rejected',()=>assert.throws(()=>validateFulfillmentDate({...base,deliveryDate:'2026-02-30',fulfillment:'delivery'})));
+test('invalid anchor rejected',()=>assert.throws(()=>validateFulfillmentDate({anchorMonday:'2026-12-08',deliveryDate:'2026-12-08',fulfillment:'pickup'})));
+test('Thursday before cutoff accepted',()=>assert.equal(validateCheckoutWindow({...base,deliveryDate:'2026-12-07',fulfillment:'delivery'},new Date('2026-12-03T15:00:00Z')).valid,true));
+test('Friday after cutoff rejected',()=>assert.throws(()=>validateCheckoutWindow({...base,deliveryDate:'2026-12-07',fulfillment:'delivery'},new Date('2026-12-03T16:00:00Z'))));
