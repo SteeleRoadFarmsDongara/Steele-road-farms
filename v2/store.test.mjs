@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {FarmStore} from './store.mjs';
+const owner={authenticated:true,role:'owner'},a={authenticated:true,role:'customer',customerId:'a'},b={authenticated:true,role:'customer',customerId:'b'};
+const order={idempotencyKey:'checkout_123456789',fulfillment:'delivery',deliveryDate:'2026-12-07',items:[{sku:'small',quantity:1}]};
+test('persists order and notification',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice'});assert.equal(s.placeOrder(a,'a',order).totalCents,3500);assert.equal(s.ordersDue(owner,'2026-12-07').length,1);assert.equal(s.notificationQueue(owner).length,1);s.close()});
+test('retry is idempotent',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice'});s.placeOrder(a,'a',order);assert.equal(s.placeOrder(a,'a',order).alreadyPlaced,true);assert.equal(s.ordersDue(owner,'2026-12-07').length,1);s.close()});
+test('customer details protected',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice'});assert.throws(()=>s.getCustomer(b,'a'));assert.throws(()=>s.customerBook(a));s.close()});
+test('cross-customer order blocked',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice'});assert.throws(()=>s.placeOrder(b,'a',order));s.close()});
+test('owner can search and export',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice',phone:'0400000000'});assert.equal(s.customerBook(owner,'Ali').length,1);assert.equal(s.exportAll(owner).customers.length,1);s.close()});
+test('anonymous cannot read',()=>{const s=new FarmStore();assert.throws(()=>s.ordersDue(null,'2026-12-07'));assert.throws(()=>s.exportAll(null));s.close()});
+test('identity mismatch blocked',()=>{const s=new FarmStore();assert.throws(()=>s.addCustomer(a,{id:'b',name:'Fake'}));s.close()});
+test('checkout key cannot be reused across customers',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice'});s.addCustomer(b,{id:'b',name:'Bob'});s.placeOrder(a,'a',order);assert.throws(()=>s.placeOrder(b,'b',order));s.close()});
+test('notification owner-only',()=>{const s=new FarmStore();s.addCustomer(a,{id:'a',name:'Alice'});s.placeOrder(a,'a',order);const id=s.notificationQueue(owner)[0].id;assert.throws(()=>s.markNotificationSent(a,id));assert.equal(s.markNotificationSent(owner,id),1);s.close()});
