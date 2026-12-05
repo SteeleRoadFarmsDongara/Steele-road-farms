@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {selectRecipients,validateBroadcast} from './messaging.mjs';
+const owner={authenticated:true,role:'owner'},customer={authenticated:true,role:'customer'};
+const book=[{id:'a',phone:'0400 111 222',email:'a@x.test',town:'Geraldton',marketing_opt_in:1},{id:'b',phone:'0400111222',town:'Geraldton',marketing_opt_in:1},{id:'c',phone:'0400333444',town:'Dongara',marketing_opt_in:0}];
+test('customer cannot export recipients',()=>assert.throws(()=>selectRecipients(customer,book)));
+test('marketing opt-out excluded',()=>assert.deepEqual(selectRecipients(owner,book).map(x=>x.customerId),['a']));
+test('duplicate phone excluded',()=>assert.equal(selectRecipients(owner,book).length,1));
+test('filter by town',()=>assert.equal(selectRecipients(owner,book,{town:'Dongara'}).length,0));
+test('select individual',()=>assert.equal(selectRecipients(owner,book,{customerIds:['a']}).length,1));
+test('email requires address',()=>assert.equal(selectRecipients(owner,book,{channel:'email'}).length,1));
+test('empty audience blocked',()=>assert.throws(()=>validateBroadcast(owner,'Hello',[])));
+test('oversized message blocked',()=>assert.throws(()=>validateBroadcast(owner,'a'.repeat(1001),[{customerId:'a'}])));
+test('valid message accepted',()=>assert.equal(validateBroadcast(owner,'Hello',[{customerId:'a'}]).recipientCount,1));
